@@ -1,0 +1,6 @@
+{
+  "name": "ORETM Files",
+  "description": "ORETM Files Conductor by ZIORDR Studio — fast native Android file explorer, ZIP archiver, APK inspector, storage cleaner, and PIN-protected Vault with 11 languages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
