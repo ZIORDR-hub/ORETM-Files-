@@ -342,6 +342,7 @@ private fun OretmAppHost(vm: OretmViewModel, state: OretmUiState) {
                                 )
                                 MainTab.PHOTOS -> PhotosBackupScreen(
                                     state = state,
+                                    hasMediaAccess = vm.engine.hasAnyMediaPermission() || vm.engine.hasAllFilesAccess(),
                                     onOpenDrawer = { scope.launch { drawerState.open() } },
                                     onEnableBackup = { vm.runEncryptedPhotoBackup() },
                                     onImportPhoto = {
@@ -349,7 +350,16 @@ private fun OretmAppHost(vm: OretmViewModel, state: OretmUiState) {
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
                                         )
                                     },
+                                    onRequestMediaPermission = {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                            mediaPermLauncher.launch(arrayOf(Manifest.permission.READ_MEDIA_IMAGES))
+                                        } else {
+                                            mediaPermLauncher.launch(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE))
+                                        }
+                                    },
+                                    onRefreshPhotos = { vm.refreshAll() },
                                     onPhotoClick = { vm.onFileTapped(it) },
+                                    onPhotoLongClick = { vm.showItemActions(it) },
                                 )
                                 MainTab.FILES -> {
                                     if (state.explorerSettings.dualPaneMode) {

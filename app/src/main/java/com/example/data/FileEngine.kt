@@ -3,6 +3,7 @@ package com.example.data
 import android.Manifest
 import android.app.ActivityManager
 import android.content.ActivityNotFoundException
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -90,13 +92,30 @@ class FileEngine(private val context: Context) {
         val list = mutableListOf<File>()
         if (hasAllFilesAccess()) {
             val ext = Environment.getExternalStorageDirectory()
-            listOf("Download", "Documents", "DCIM", "Pictures", "Movies", "Music", "Recordings").forEach { name ->
-                val f = File(ext, name)
+            listOf(
+                "DCIM",
+                "Pictures",
+                "Download",
+                "Documents",
+                "Movies",
+                "Music",
+                "Recordings",
+                "Telegram",
+                "WhatsApp",
+                "Screenshots",
+                "Bluetooth",
+                "MIUI/Gallery",
+                "Android/media/com.whatsapp/WhatsApp/Media",
+                "Android/media/com.whatsapp.w4b/WhatsApp Business/Media",
+                "Android/media/org.telegram.messenger/Telegram",
+                "Android/media/org.telegram.plus/Telegram",
+            ).forEach { rel ->
+                val f = File(ext, rel)
                 if (f.exists() && f.isDirectory) list.add(f)
             }
         }
         list.add(workspaceRoot)
-        return list
+        return list.distinctBy { it.absolutePath }
     }
 
     suspend fun ensureWorkspaceSeeded(prefs: PreferencesRepository) = withContext(Dispatchers.IO) {
@@ -453,7 +472,15 @@ class FileEngine(private val context: Context) {
         ascending: Boolean = true,
         showHidden: Boolean = false,
     ): List<FileItem> = withContext(Dispatchers.IO) {
-        val all = collectAllFilesLimited(scanRoots(), maxFiles = 2000, favorites = favorites, showHidden = showHidden)
+        if (category == FileCategory.IMAGES) {
+            return@withContext getAllPhotosFromDevice(
+                favorites = favorites,
+                sort = sort,
+                ascending = ascending,
+                showHidden = showHidden,
+            )
+        }
+        val all = collectAllFilesLimited(scanRoots(), maxFiles = 3000, favorites = favorites, showHidden = showHidden)
         val weekAgo = System.currentTimeMillis() - 7L * 86_400_000L
         val filtered = when (category) {
             FileCategory.DOWNLOADS -> all.filter { it.path.contains("/Download", ignoreCase = true) }
@@ -461,6 +488,149 @@ class FileEngine(private val context: Context) {
             else -> all.filter { it.category == category }
         }
         sortItems(filtered, sort, ascending)
+    }
+
+    /**
+     * Loads ALL photos/images from the Android device by combining:
+     * 1. Native MediaStore.Images.Media.EXTERNAL_CONTENT_URI query (fast, Scoped Storage ready)
+     * 2. Recursive scan of DCIM, Pictures, Download, Telegram, WhatsApp, Screenshots & workspaceRoot
+     * Deduplicates by path so every single picture on the phone appears with album & date metadata.
+     */
+    suspend fun getAllPhotosFromDevice(
+        favorites: Set<String> = emptySet(),
+        sort: SortOption = SortOption.DATE_DESC,
+        ascending: Boolean = false,
+        showHidden: Boolean = false,
+        maxItems: Int = 5000,
+    ): List<FileItem> = withContext(Dispatchers.IO) {
+        val resultMap = LinkedHashMap<String, FileItem>()
+
+        // 1. Query Android MediaStore.Images.Media.EXTERNAL_CONTENT_URI (works with READ_MEDIA_IMAGES or MANAGE_EXTERNAL_STORAGE)
+        if (hasAnyMediaPermission() || hasAllFilesAccess()) {
+            runCatching {
+                val projection = mutableListOf(
+                    MediaStore.Images.Media._ID,
+                    MediaStore.Images.Media.DISPLAY_NAME,
+                    MediaStore.Images.Media.SIZE,
+                    MediaStore.Images.Media.DATE_MODIFIED,
+                    MediaStore.Images.Media.DATE_ADDED,
+                    MediaStore.Images.Media.DATA,
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    projection.add(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
+                }
+                val sortOrder = "${MediaStore.Images.Media.DATE_MODIFIED} DESC"
+                context.contentResolver.query(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    projection.toTypedArray(),
+                    null,
+                    null,
+                    sortOrder,
+                )?.use { cursor ->
+                    val idCol = cursor.getColumnIndex(MediaStore.Images.Media._ID)
+                    val nameCol = cursor.getColumnIndex(MediaStore.Images.Media.DISPLAY_NAME)
+                    val sizeCol = cursor.getColumnIndex(MediaStore.Images.Media.SIZE)
+                    val modCol = cursor.getColumnIndex(MediaStore.Images.Media.DATE_MODIFIED)
+                    val addCol = cursor.getColumnIndex(MediaStore.Images.Media.DATE_ADDED)
+                    val dataCol = cursor.getColumnIndex(MediaStore.Images.Media.DATA)
+                    val bucketCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        cursor.getColumnIndex(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
+                    } else -1
+
+                    while (cursor.moveToNext() && resultMap.size < maxItems) {
+                        val id = if (idCol >= 0) cursor.getLong(idCol) else continue
+                        val uriStr = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id).toString()
+                        val rawPath = if (dataCol >= 0) cursor.getString(dataCol).orEmpty() else ""
+                        val name = if (nameCol >= 0) cursor.getString(nameCol).orEmpty() else File(rawPath).name
+                        if (name.isBlank()) continue
+                        if (!showHidden && (name.startsWith(".") || name.equals(".nomedia", true))) continue
+
+                        val ext = name.substringAfterLast('.', "").lowercase()
+                        val size = if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L
+                        val modSec = if (modCol >= 0) cursor.getLong(modCol) else 0L
+                        val addSec = if (addCol >= 0) cursor.getLong(addCol) else 0L
+                        val modifiedMs = when {
+                            modSec > 0L -> modSec * 1000L
+                            addSec > 0L -> addSec * 1000L
+                            else -> if (rawPath.isNotEmpty()) File(rawPath).lastModified() else System.currentTimeMillis()
+                        }
+                        val bucket = if (bucketCol >= 0) cursor.getString(bucketCol).orEmpty() else ""
+                        val album = bucket.ifBlank {
+                            if (rawPath.isNotEmpty()) File(rawPath).parentFile?.name.orEmpty() else "Галерея"
+                        }.ifBlank { "Галерея" }
+
+                        val keyPath = rawPath.ifBlank { uriStr }
+                        if (keyPath !in resultMap) {
+                            resultMap[keyPath] = FileItem(
+                                path = keyPath,
+                                name = name,
+                                isDirectory = false,
+                                sizeBytes = if (size > 0L) size else if (rawPath.isNotEmpty()) File(rawPath).length() else 0L,
+                                lastModified = modifiedMs,
+                                extension = ext,
+                                isFavorite = keyPath in favorites,
+                                albumName = album,
+                                contentUri = uriStr,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Recursive filesystem scan across DCIM, Pictures, Download, Telegram, WhatsApp, Screenshots & ORETM Workspace
+        val rootsToScan = scanRoots().toMutableList()
+        if (hasAllFilesAccess()) {
+            val extRoot = Environment.getExternalStorageDirectory()
+            if (extRoot.exists() && extRoot.isDirectory) {
+                extRoot.listFiles()?.forEach { topDir ->
+                    if (topDir.isDirectory && !topDir.name.equals("Android", true) && !topDir.name.startsWith(".")) {
+                        rootsToScan.add(topDir)
+                    }
+                }
+            }
+        }
+
+        val skippedDirNames = setOf(".thumbnails", "thumbnails", ".\$recycle_bin\$", ".oretm_vault", ".trash")
+        for (root in rootsToScan.distinctBy { it.absolutePath }) {
+            if (!root.exists() || resultMap.size >= maxItems) continue
+            runCatching {
+                root.walkTopDown()
+                    .maxDepth(6)
+                    .onEnter { dir ->
+                        val lower = dir.name.lowercase()
+                        when {
+                            lower in skippedDirNames -> false
+                            !showHidden && lower.startsWith(".") && dir != root -> false
+                            else -> true
+                        }
+                    }
+                    .forEach { f ->
+                        if (resultMap.size >= maxItems) return@forEach
+                        if (!f.isFile) return@forEach
+                        val ext = f.extension.lowercase()
+                        if (!isImageExtension(ext)) return@forEach
+                        if (!showHidden && (f.name.startsWith(".") || f.name.equals(".nomedia", true))) return@forEach
+                        val key = f.absolutePath
+                        if (key !in resultMap) {
+                            val parentAlbum = f.parentFile?.name?.ifBlank { "Фото" } ?: "Фото"
+                            resultMap[key] = FileItem(
+                                path = key,
+                                name = f.name,
+                                isDirectory = false,
+                                sizeBytes = f.length(),
+                                lastModified = f.lastModified(),
+                                extension = ext,
+                                isFavorite = key in favorites,
+                                albumName = parentAlbum,
+                                contentUri = null,
+                            )
+                        }
+                    }
+            }
+        }
+
+        sortItems(resultMap.values.toList(), sort, ascending)
     }
 
     suspend fun getFilesForSource(

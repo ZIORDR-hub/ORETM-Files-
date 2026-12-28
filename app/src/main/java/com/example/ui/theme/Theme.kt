@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 enum class AppThemeMode(val id: String, val previewBg: Color, val previewCard: Color) {
+    GRAPHITE("graphite", GraphiteBg, GraphiteSurface),
     XIAOMI_DARK("xiaomi_dark", XiaomiBg, XiaomiSurface),
     PROTON_PURPLE("proton_purple", ProtonBg, ProtonSurface),
     OBSIDIAN("obsidian", DarkBackground, DarkSurface),
@@ -26,7 +27,7 @@ enum class AppThemeMode(val id: String, val previewBg: Color, val previewCard: C
     PETRONAS("petronas", PetronasBg, PetronasSurface),
     LIGHT("light", LightBackground, LightSurface),
     PAPER_WHITE("paper_white", PaperBg, PaperSurface),
-    CUSTOM("custom", Color(0xFF101928), Color(0xFF19273D)),
+    CUSTOM("custom", Color(0xFF1E222B), Color(0xFF282D38)),
 }
 
 enum class FolderIconStyle(val id: String) {
@@ -36,6 +37,7 @@ enum class FolderIconStyle(val id: String) {
 }
 
 enum class AccentColorOption(val id: String, val color: Color) {
+    CORNFLOWER("cornflower", GraphiteCornflower),
     PROTON_PURPLE("purple", Color(0xFF7C65FF)),
     ORETM_COBALT("cobalt", Color(0xFF2B7BFF)),
     PETRONAS_TEAL("teal", Color(0xFF00D2BE)),
@@ -71,11 +73,11 @@ data class OretmExtendedColors(
 
 val LocalOretmColors = staticCompositionLocalOf {
     OretmExtendedColors(
-        subtleBorder = XiaomiOutline,
-        cardElevated = XiaomiSurfaceVariant,
-        sectionHeaderPurple = ProtonPurpleHeading,
+        subtleBorder = GraphiteOutline,
+        cardElevated = GraphiteSurfaceVariant,
+        sectionHeaderPurple = GraphiteSky,
         folderIconStyle = FolderIconStyle.CLASSIC_YELLOW,
-        floatingPillBg = Color(0xF01C1D22),
+        floatingPillBg = Color(0xF2282D38),
         isDark = true,
         textPrimary = Color.White,
         textSecondary = Color(0xFFCBD5E1),
@@ -111,8 +113,8 @@ private fun scaledTypography(scale: Float): Typography {
 
 @Composable
 fun OretmTheme(
-    themeMode: AppThemeMode = AppThemeMode.XIAOMI_DARK,
-    accentOption: AccentColorOption = AccentColorOption.PROTON_PURPLE,
+    themeMode: AppThemeMode = AppThemeMode.GRAPHITE,
+    accentOption: AccentColorOption = AccentColorOption.CORNFLOWER,
     customAccentArgb: Long? = null,
     customBgArgb: Long? = null,
     folderIconStyle: FolderIconStyle = FolderIconStyle.CLASSIC_YELLOW,
@@ -137,6 +139,25 @@ fun OretmTheme(
     }
 
     val colorScheme = when (themeMode) {
+        AppThemeMode.GRAPHITE -> darkColorScheme(
+            primary = accent,
+            onPrimary = Color.White,
+            primaryContainer = accent.copy(alpha = 0.24f),
+            onPrimaryContainer = Color.White,
+            secondary = GraphiteSky,
+            onSecondary = Color(0xFF0B192C),
+            secondaryContainer = Color(0xFF1F3654),
+            onSecondaryContainer = Color(0xFFE0F2FE),
+            tertiary = ProtonGreenLock,
+            background = GraphiteBg,
+            onBackground = GraphiteOnSurface,
+            surface = GraphiteSurface,
+            onSurface = GraphiteOnSurface,
+            surfaceVariant = GraphiteSurfaceVariant,
+            onSurfaceVariant = GraphiteOnSurfaceVariant,
+            outline = GraphiteOutline,
+            error = DangerColor,
+        )
         AppThemeMode.XIAOMI_DARK -> darkColorScheme(
             primary = accent,
             onPrimary = onAccent,
@@ -305,6 +326,16 @@ fun OretmTheme(
     }
 
     val extColors = when (themeMode) {
+        AppThemeMode.GRAPHITE -> OretmExtendedColors(
+            subtleBorder = GraphiteOutline,
+            cardElevated = GraphiteSurfaceVariant,
+            sectionHeaderPurple = GraphiteSky,
+            folderIconStyle = folderIconStyle,
+            floatingPillBg = Color(0xF5282D38),
+            isDark = true,
+            textPrimary = Color.White,
+            textSecondary = Color(0xFFCBD5E1),
+        )
         AppThemeMode.XIAOMI_DARK -> OretmExtendedColors(
             subtleBorder = XiaomiOutline.copy(alpha = 0.6f),
             cardElevated = XiaomiSurfaceVariant,

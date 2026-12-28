@@ -30,9 +30,9 @@ class PreferencesRepository(private val context: Context) {
 
     private object Keys {
         val LANGUAGE = stringPreferencesKey("language_code")
-        val THEME_MODE = stringPreferencesKey("theme_mode_v2")
+        val THEME_MODE = stringPreferencesKey("theme_mode_v3")
         val FOLDER_STYLE = stringPreferencesKey("folder_style")
-        val ACCENT_COLOR = stringPreferencesKey("accent_color")
+        val ACCENT_COLOR = stringPreferencesKey("accent_color_v2")
         val FONT_SCALE = stringPreferencesKey("font_scale")
         val DEFAULT_TAB = stringPreferencesKey("default_tab")
         val SORT_OPTION = stringPreferencesKey("sort_option")
@@ -104,7 +104,7 @@ class PreferencesRepository(private val context: Context) {
     val languageCode: Flow<String> = context.oretmDataStore.data.map { it[Keys.LANGUAGE] ?: "ru" }
 
     val themeMode: Flow<AppThemeMode> = context.oretmDataStore.data.map { prefs ->
-        AppThemeMode.entries.firstOrNull { it.id == prefs[Keys.THEME_MODE] } ?: AppThemeMode.PROTON_PURPLE
+        AppThemeMode.entries.firstOrNull { it.id == prefs[Keys.THEME_MODE] } ?: AppThemeMode.GRAPHITE
     }
 
     val folderStyle: Flow<FolderIconStyle> = context.oretmDataStore.data.map { prefs ->
@@ -112,7 +112,7 @@ class PreferencesRepository(private val context: Context) {
     }
 
     val accentOption: Flow<AccentColorOption> = context.oretmDataStore.data.map { prefs ->
-        AccentColorOption.entries.firstOrNull { it.id == prefs[Keys.ACCENT_COLOR] } ?: AccentColorOption.PROTON_PURPLE
+        AccentColorOption.entries.firstOrNull { it.id == prefs[Keys.ACCENT_COLOR] } ?: AccentColorOption.CORNFLOWER
     }
 
     val fontScale: Flow<FontScaleOption> = context.oretmDataStore.data.map { prefs ->

@@ -310,6 +310,7 @@ fun SettingsScreen(
                             modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
                         )
                         val themes = listOf(
+                            AppThemeMode.GRAPHITE to "Графит (ORETM)",
                             AppThemeMode.XIAOMI_DARK to "AMOLED Black",
                             AppThemeMode.PROTON_PURPLE to "Proton Purple",
                             AppThemeMode.OBSIDIAN to "Obsidian",

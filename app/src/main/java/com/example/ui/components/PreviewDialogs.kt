@@ -293,8 +293,17 @@ private fun ImageViewer(
             }
 
             Box(modifier = cropModifier, contentAlignment = Alignment.Center) {
+                val imageModel = remember(file.path, file.contentUri) {
+                    val f = File(file.path)
+                    when {
+                        file.path.startsWith("content://") -> Uri.parse(file.path)
+                        f.exists() && f.canRead() -> f
+                        !file.contentUri.isNullOrBlank() -> Uri.parse(file.contentUri)
+                        else -> f
+                    }
+                }
                 AsyncImage(
-                    model = File(file.path),
+                    model = imageModel,
                     contentDescription = file.name,
                     contentScale = if (cropRatio != null) ContentScale.Crop else ContentScale.Fit,
                     colorFilter = colorFilter,

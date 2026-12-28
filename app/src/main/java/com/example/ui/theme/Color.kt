@@ -3,6 +3,16 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
+// 0. ORETM Graphite Matte (New Default Ecosystem Theme)
+val GraphiteBg = Color(0xFF1E222B)
+val GraphiteSurface = Color(0xFF282D38)
+val GraphiteSurfaceVariant = Color(0xFF313744)
+val GraphiteOutline = Color(0x1FFFFFFF) // border-white/12
+val GraphiteOnSurface = Color(0xFFFFFFFF)
+val GraphiteOnSurfaceVariant = Color(0xFFCBD5E1)
+val GraphiteCornflower = Color(0xFF5B8DEF)
+val GraphiteSky = Color(0xFF7DD3FC)
+
 // 1. Xiaomi Pure Black (AMOLED)
 val XiaomiBg = Color(0xFF000000)
 val XiaomiSurface = Color(0xFF141518)

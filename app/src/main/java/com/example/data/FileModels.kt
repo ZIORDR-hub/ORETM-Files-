@@ -128,6 +128,8 @@ data class FileItem(
     val isInVault: Boolean = false,
     val isInTrash: Boolean = false,
     val isFavorite: Boolean = false,
+    val albumName: String = "",
+    val contentUri: String? = null,
 ) {
     val category: FileCategory?
         get() = if (isDirectory) null else extensionToCategory(extension)

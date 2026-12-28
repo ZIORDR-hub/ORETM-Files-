@@ -99,8 +99,8 @@ fun FloatingPillNavigation(
             modifier = Modifier
                 .weight(1f)
                 .height(62.dp)
-                .shadow(16.dp, RoundedCornerShape(32.dp), ambientColor = Color.Black.copy(alpha = 0.55f))
-                .border(1.dp, extColors.subtleBorder.copy(alpha = 0.7f), RoundedCornerShape(32.dp)),
+                .shadow(16.dp, RoundedCornerShape(32.dp), ambientColor = Color.Black.copy(alpha = 0.45f))
+                .border(1.dp, extColors.subtleBorder, RoundedCornerShape(32.dp)),
             shape = RoundedCornerShape(32.dp),
             color = extColors.floatingPillBg,
         ) {
@@ -123,7 +123,8 @@ fun FloatingPillNavigation(
                             translationX = displayPos * tabWidthPx
                         }
                         .clip(RoundedCornerShape(26.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(26.dp)),
                 )
 
                 Row(
@@ -173,9 +174,9 @@ fun FloatingPillNavigation(
             modifier = Modifier
                 .size(60.dp)
                 .hyperOsScaleForInteraction(searchInteraction, pressedScale = 0.92f)
-                .shadow(16.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.55f))
+                .shadow(16.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.45f))
                 .clip(CircleShape)
-                .border(1.dp, extColors.subtleBorder.copy(alpha = 0.7f), CircleShape)
+                .border(1.dp, extColors.subtleBorder, CircleShape)
                 .clickable(
                     interactionSource = searchInteraction,
                     indication = null,

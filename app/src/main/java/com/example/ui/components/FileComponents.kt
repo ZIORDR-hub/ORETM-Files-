@@ -146,6 +146,16 @@ fun formatTimestamp(ms: Long, showDate: Boolean = true, showTime: Boolean = true
     else shortDateFormat.format(Date(ms))
 }
 
+private fun resolveThumbnailModel(item: FileItem): Any {
+    val f = File(item.path)
+    return when {
+        item.path.startsWith("content://") -> android.net.Uri.parse(item.path)
+        f.exists() && f.canRead() -> f
+        !item.contentUri.isNullOrBlank() -> android.net.Uri.parse(item.contentUri)
+        else -> f
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FileRowItem(
@@ -210,7 +220,7 @@ fun FileRowItem(
                 }
                 isImageExtension(item.extension) && explorerSettings.thumbImages -> {
                     AsyncImage(
-                        model = File(item.path),
+                        model = resolveThumbnailModel(item),
                         contentDescription = item.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -367,7 +377,7 @@ fun FileGridCard(
                     }
                     isImageExtension(item.extension) && explorerSettings.thumbImages -> {
                         AsyncImage(
-                            model = File(item.path),
+                            model = resolveThumbnailModel(item),
                             contentDescription = item.name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier

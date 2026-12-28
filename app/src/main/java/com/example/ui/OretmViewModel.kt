@@ -63,9 +63,9 @@ data class OretmUiState(
     val activeTab: MainTab = MainTab.OVERVIEW,
     val defaultTab: MainTab = MainTab.OVERVIEW,
     val languageCode: String = "ru",
-    val themeMode: AppThemeMode = AppThemeMode.PROTON_PURPLE,
+    val themeMode: AppThemeMode = AppThemeMode.GRAPHITE,
     val folderIconStyle: FolderIconStyle = FolderIconStyle.CLASSIC_YELLOW,
-    val accentOption: AccentColorOption = AccentColorOption.PROTON_PURPLE,
+    val accentOption: AccentColorOption = AccentColorOption.CORNFLOWER,
     val customAccentArgb: Long? = null,
     val customBgArgb: Long? = null,
     val fontScale: FontScaleOption = FontScaleOption.NORMAL,
@@ -273,8 +273,8 @@ class OretmViewModel(application: Application) : AndroidViewModel(application) {
             val s = _state.value
             val favs = s.favorites
             val analytics = engine.getStorageAnalytics()
-            val recent = engine.getFilesForCategory(FileCategory.RECENT, SortOption.DATE_DESC, favs).take(30)
-            val photos = engine.getFilesForCategory(FileCategory.IMAGES, SortOption.DATE_DESC, favs).take(60)
+            val recent = engine.getFilesForCategory(FileCategory.RECENT, SortOption.DATE_DESC, favs).take(40)
+            val photos = engine.getAllPhotosFromDevice(favorites = favs, sort = SortOption.DATE_DESC)
             val encCount = engine.getEncryptedBackupCount()
             val currentItems = when {
                 s.isViewingTrash -> engine.listTrashFiles(s.sortOption, s.sortAscending)

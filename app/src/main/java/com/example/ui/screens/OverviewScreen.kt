@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -284,7 +285,9 @@ fun OverviewScreen(
         // Quick Access Grouped Rounded Card (Загрузки / Избранное)
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, extColors.subtleBorder, RoundedCornerShape(22.dp)),
                 shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
             ) {
@@ -328,7 +331,10 @@ fun OverviewScreen(
         // My Phone Card
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth().testTag("overview_my_phone"),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, extColors.subtleBorder, RoundedCornerShape(22.dp))
+                    .testTag("overview_my_phone"),
                 shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
             ) {
@@ -350,7 +356,9 @@ fun OverviewScreen(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 )
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, extColors.subtleBorder, RoundedCornerShape(22.dp)),
                     shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
                 ) {
@@ -392,10 +400,12 @@ private fun CategoryCapsule(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val extColors = LocalOretmColors.current
     Surface(
         modifier = modifier
             .height(60.dp)
             .hyperOsScaleForInteraction(interactionSource, pressedScale = 0.96f)
+            .border(1.dp, extColors.subtleBorder, RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp))
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
